@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>For You — A Small Surprise</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+      :root{--accent:#ff4da6;--muted:#ffd9ec}
+      *{box-sizing:border-box}
+      html,body{height:100%;margin:0;font-family:'Montserrat',system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;background:#000;color:#ffeef7}
+      .center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+      .card{width:100%;max-width:920px;background-color:#000;border-radius:16px;padding:36px;text-align:center;box-shadow:0 8px 40px rgba(2,6,23,0.6);position:relative;overflow:hidden;z-index:5;background-image:none !important}
+      .hero-title{color:var(--accent);font-size:2.2rem;margin:0 0 6px;text-align:center}
+      .lead{color:var(--muted);margin:0 0 18px;text-align:center}
+      .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+      .btn{appearance:none;border:0;padding:12px 18px;border-radius:10px;font-weight:700;cursor:pointer}
+      .btn:focus{outline:3px solid rgba(255,102,204,0.22);outline-offset:3px}
+      .btn-primary{background:var(--accent);color:white}
+      .btn-primary:hover{filter:brightness(.95)}
+      .btn-ghost{border-color:rgba(255,77,166,0.14);color:var(--muted)}
+      .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+      .note{margin-top:18px;color:var(--muted);font-size:.95rem;text-align:center}
+
+      /* Modal */
+      .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px}
+      .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.6);backdrop-filter:blur(3px);opacity:0;transition:opacity .22s}
+      .overlay.show{opacity:1}
+      .dialog{background:linear-gradient(180deg,#071827,#0b2540);border-radius:14px;padding:22px;max-width:640px;width:100%;color:#fff;transform:translateY(8px) scale(.98);opacity:0;transition:opacity .22s,transform .22s}
+      .dialog.show{opacity:1;transform:translateY(0) scale(1)}
+      .proposal{font-size:1.1rem;margin:12px 0 18px}
+      .modal-img{max-width:100%;border-radius:10px;margin-bottom:12px;display:block;margin-left:auto;margin-right:auto}
+
+      /* Full-page background large text */
+      .bg-word{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0;transition:opacity .36s ease,transform .36s ease}
+      .bg-word span{font-family:'Montserrat',sans-serif;font-weight:900;color:#ff66cc;background:#ffffff;padding:0.15em 0.4em;border-radius:12px;font-size:20vw;line-height:0.9;letter-spacing:0.02em;text-transform:uppercase;text-align:center;text-shadow:0 8px 40px rgba(255,102,204,0.08);display:inline-block;transition:transform .36s ease,opacity .36s ease}
+      .bg-word.bg-exit{opacity:0;transform:scale(.94) translateY(-10px)}
+      .bg-word.bg-entrance{opacity:1;transform:scale(1) translateY(0)}
+
+      /* Floating hearts background decoration */
+      .hearts{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+      .heart{position:absolute;bottom:-10vh;background:#ff66cc;transform:rotate(45deg);transform-origin:center center;border-radius:4px;opacity:0.9}
+      .heart::before,.heart::after{content:"";position:absolute;background:#ff66cc;border-radius:50%}
+      .heart::before{width:100%;height:100%;left:0;top:-50%;}
+      .heart::after{width:100%;height:100%;left:50%;top:0}
+      @keyframes floatUp{0%{transform:translateY(0) rotate(45deg);opacity:1}100%{transform:translateY(-120vh) rotate(405deg);opacity:0}}
+
+      /* Panel grid */
+      .panel-grid{width:100%}
+      .panel-item{background:#070709;border-radius:10px;overflow:hidden;min-height:160px;display:flex;align-items:center;justify-content:center;position:relative;opacity:0;transform:translateY(16px) scale(.98);transition:opacity .45s cubic-bezier(.2,.9,.3,1),transform .45s cubic-bezier(.2,.9,.3,1)}
+      .panel-item.visible{opacity:1;transform:translateY(0) scale(1)}
+      .panel-item img{width:100%;height:100%;object-fit:cover;display:block}
+      .flirty-card{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:12px;background-size:cover;background-position:center;border-radius:8px}
+      .flirty-card .flirty-text{color:#ffffff;font-weight:800;text-align:center;padding:8px 12px;background:rgba(0,0,0,0.36);border-radius:8px;font-size:1.05rem}
+      .panel-text{padding:18px;color:var(--muted);font-size:1.05rem}
+
+      /* Confetti canvas */
+      #confetti{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:9999}
+
+      @media (max-width:520px){.hero-title{font-size:1.6rem}.card{padding:20px}}
+      @media (max-width:720px){.panel-grid{grid-template-columns:repeat(1,1fr);gap:10px}.bg-word span{font-size:28vw}}
+    </style>
+  </head>
+  <body>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="bg-word"><span>I LOVE YOU</span></div>
+    <div class="hearts" aria-hidden="true"></div>
+
+    <main class="center">c
+      <section class="card" id="card">
+        <div class="panel" id="panel">
+          <h1 class="hero-title" id="heroTitle">For You</h1>
+          <p class="lead" id="leadText">I made this little page just for you. When you're ready, open the surprise.</p>
+
+          <div class="actions">
+            <button id="openBtn" class="btn btn-primary" aria-label="Open the surprise">Open the surprise</button>
+            <button id="previewBtn" class="btn btn-ghost" aria-label="Preview proposal message">Preview message</button>
+          </div>
+        </div>
+        <div id="revealArea" hidden style="margin-top:18px;text-align:center">
+          <div class="panel-grid" id="panelGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-items:stretch;max-width:720px;margin:0 auto">
+            <!-- JS will populate 5 .panel-item elements per page here -->
+          </div>
+          <div id="flirtyWrap" style="margin-top:14px;max-width:820px;margin-left:auto;margin-right:auto">
+            <div id="flirtyText" class="panel-text">You are my Precious Girl and my favorite person. Let's build a life together — will you marry me?</div>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+            <button id="prevPage" class="btn btn-ghost" disabled aria-label="Previous page">Prev</button>
+            <button id="nextPage" class="btn btn-primary" aria-label="Next page">Next</button>
+          </div>
+        </div>
+
+        <!-- <p class="note">Tip: place your images and `music.mp3` in an `assets/` folder next to this file.</p> -->
+      </section>
+    </main>
+
+    <div id="modalRoot" class="modal" hidden>
+      <div id="overlay" class="overlay"></div>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+        <img id="modalImage" class="modal-img" alt="photo" src="" hidden>
+        <h2 id="dialogTitle">Will you marry me?</h2>
+        <p class="proposal" id="proposalText">You are my best friend and my favorite person. Let's build a life together — will you marry me?</p>
+        <div style="display:flex;gap:10px;justify-content:center">
+          <button id="yesBtn" class="btn btn-primary" aria-label="Accept proposal">Yes, I will</button>
+          <button id="noBtn" class="btn btn-ghost" aria-label="Decline proposal">I need a moment</button>
+        </div>
+      </div>
+    </div>
+
+    <audio id="music" preload="auto" loop controls aria-label="Background music">
+      <source id="musicSrc" src="" type="audio/mpeg">
+    </audio>
+
+    <script>
+      // Helper: try list of URLs and pick the first that loads
+      function pickFirstUrl(urls, cb){
+        let i=0; function tryOne(){
+          if(i>=urls.length) return cb(null);
+          const url = urls[i++];
+          const img = new Image(); img.onload = () => cb(url); img.onerror = tryOne; img.src = url;
+        }
+        tryOne();
+      }
+
+      // set background hero image (tries assets/ then assests/)
+      (function setHero(){
+        const card = document.getElementById('card');
+        const candidates = ['assets/hero.jpg','assets/hero.png','assests/images-1-.jfif','assests/1photo.png'];
+        pickFirstUrl(candidates, url=>{ if(url) { card.style.backgroundImage = `linear-gradient(rgba(2,6,23,0.45),rgba(2,6,23,0.45)), url("${url}")`; card.style.backgroundSize='cover'; card.style.backgroundPosition='center'; } });
+      })();
+
+      // modal image
+      (function setModalImage(){
+        const modalImg = document.getElementById('modalImage');
+        const candidates = ['assets/modal.jpg','assets/modal.png','assests/1photo.png','assests/images-1-.jfif'];
+        pickFirstUrl(candidates, url=>{ if(url){ modalImg.src = url; modalImg.hidden = false; } });
+      })();
+
+      // reveal images (populate 2 rows, 2 images each) and setup flirty texts
+      const FLIRTY_TEXTS = [
+        "Every moment with you is my favorite moment.",
+        "You sneak into my thoughts... and I don't mind.",
+        "Are you a magician? Whenever I look at you, everyone else disappears.",
+        "If kisses were stars, I'd give you the sky.",
+        "You + me = forever?"
+      ];
+
+      // image pagination: render 5 photos per page with flirty text and pager
+      (function setupPagination(){
+        const grid = document.getElementById('panelGrid');
+        if(!grid) return;
+        const files = [
+          'assests/WhatsApp-Image-2026-08-13-at-10.08.24-AM.jpeg',
+          'assests/WhatsApp-Image-2026-08-13-at-10.08.24-AM-1-.jpeg',
+          'assests/WhatsApp-Image-2026-08-13-at-10.08.24-AM-2-.jpeg',
+          'assests/WhatsApp-Image-2026-08-13-at-10.08.25-AM.jpeg',
+          'assests/WhatsApp-Image-2026-08-13-at-10.08.25-AM-1-.jpeg',
+          'assests/WhatsApp-Image-2026-08-13-at-10.08.25-AM-2-.jpeg',
+          'assests/WhatsApp-Image-2026-08-13-at-10.08.26-AM.jpeg',
+          'assests/WhatsApp-Image-2026-08-13-at-10.08.26-AM-1-.jpeg',
+          'assests/WhatsApp-Image-2026-08-13-at-10.08.26-AM-2-.jpeg',
+          'assests/WhatsApp-Image-2026-08-13-at-10.08.26-AM-3-.jpeg',
+          'assests/images-1-.jfif',
+          'assests/1photo.png'
+        ];
+        const images = files.slice(0); // copy
+        const pageSize = 4;
+        let currentPage = 0;
+        const totalPages = Math.max(1, Math.ceil(images.length / pageSize));
+
+        function resolveImgUrl(candidate, cb){
+          const a = new Image();
+          a.onload = () => cb(candidate);
+          a.onerror = () => {
+            const alt = candidate.replace(/^assests\//, '');
+            if (alt === candidate) return cb(null);
+            const b = new Image();
+            b.onload = () => cb(alt);
+            b.onerror = () => cb(null);
+            b.src = alt;
+          };
+          a.src = candidate;
+        }
+
+        function renderPage(page){
+          currentPage = Math.max(0, Math.min(totalPages-1, page));
+          // animate background word exit -> entrance
+          try{
+            const bg = document.querySelector('.bg-word');
+            if(bg){ bg.classList.remove('bg-entrance'); bg.classList.add('bg-exit'); }
+          }catch(e){}
+          grid.innerHTML = '';
+          const start = currentPage * pageSize;
+          for(let i=0;i<pageSize;i++){
+            const idx = start + i;
+            const item = document.createElement('div'); item.className = 'panel-item';
+            // If this is page 3 (index 2) and the 3rd slot (i===2), show a flirty-text image/card
+            const isFlirtySlot = (currentPage === 2 && i === 2);
+            if(isFlirtySlot){
+              const fl = document.createElement('div'); fl.className = 'flirty-card';
+              // use the image at this index if available as background, otherwise use gradient
+              if(idx < images.length){
+                resolveImgUrl(images[idx], (url)=>{ if(url) fl.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.2),rgba(0,0,0,0.2)), url('${url}')`; else fl.style.backgroundImage = 'linear-gradient(135deg,#ff9ccf,#ff66cc)'; });
+              } else { fl.style.backgroundImage = 'linear-gradient(135deg,#ff9ccf,#ff66cc)'; }
+              const t = document.createElement('div'); t.className = 'flirty-text'; t.textContent = FLIRTY_TEXTS[(currentPage + i) % FLIRTY_TEXTS.length];
+              fl.appendChild(t);
+              item.appendChild(fl);
+            } else if(idx < images.length){
+              const img = document.createElement('img'); img.alt = `photo ${idx+1}`;
+              resolveImgUrl(images[idx], (url)=>{ if(url) img.src = url; else img.remove(); });
+              item.appendChild(img);
+            } else {
+              const placeholder = document.createElement('div'); placeholder.style.height='140px'; item.appendChild(placeholder);
+            }
+            grid.appendChild(item);
+          }
+          // update flirty text per page
+          const ft = document.getElementById('flirtyText');
+          if(ft) ft.textContent = FLIRTY_TEXTS[currentPage % FLIRTY_TEXTS.length];
+          // ensure large background word is visible on every page and animate entrance
+          try{
+            const bg = document.querySelector('.bg-word');
+            if(bg){ bg.style.display = 'flex'; setTimeout(()=>{ bg.classList.remove('bg-exit'); bg.classList.add('bg-entrance'); }, 180); }
+          }catch(e){}
+          // update pager buttons
+          const prev = document.getElementById('prevPage');
+          const next = document.getElementById('nextPage');
+          if(prev) prev.disabled = currentPage === 0;
+          if(next) next.disabled = currentPage === totalPages - 1;
+          // preload neighbor pages images for smoother navigation
+          try{
+            const preload = (pageIndex)=>{
+              const s = pageIndex * pageSize; for(let j=0;j<pageSize;j++){ const idxx = s+j; if(idxx < images.length){ const im = new Image(); im.src = images[idxx]; }}
+            };
+            if(currentPage+1 < totalPages) preload(currentPage+1);
+            if(currentPage-1 >= 0) preload(currentPage-1);
+          }catch(e){}
+          // stagger reveal animation
+          const items = document.querySelectorAll('.panel-item');
+          items.forEach((it,idx)=>{ it.classList.remove('visible'); setTimeout(()=> it.classList.add('visible'), idx*90); });
+        }
+
+        // wire pager
+        const prevBtn = document.getElementById('prevPage');
+        const nextBtn = document.getElementById('nextPage');
+        if(prevBtn) prevBtn.addEventListener('click', ()=> renderPage(currentPage-1));
+        if(nextBtn) nextBtn.addEventListener('click', ()=> renderPage(currentPage+1));
+
+        // keyboard paging (left/right) when reveal area is visible
+        window.addEventListener('keydown', (e)=>{
+          try{
+            const reveal = document.getElementById('revealArea');
+            if(!reveal || reveal.hidden) return;
+            if(e.key === 'ArrowLeft') return renderPage(currentPage-1);
+            if(e.key === 'ArrowRight') return renderPage(currentPage+1);
+          }catch(err){}
+        });
+
+        // expose renderPage for initial reveal
+        window._renderGalleryPage = renderPage;
+      })();
+
+      // music
+      (function setMusic(){
+        const musicSrc = document.getElementById('musicSrc');
+        const candidates = ['assests/I_Wanna_Be_Yours.mp3','assests/music.mp3','assets/music.mp3'];
+        let i=0; function tryOne(){ if(i>=candidates.length) return; const a = new Audio(); a.src = candidates[i++]; a.addEventListener('canplay', ()=>{ musicSrc.src = a.src; const m = document.getElementById('music'); if(m){ m.load(); m.muted = false; m.volume = 0.95; } }, {once:true}); a.addEventListener('error', tryOne); }
+        tryOne();
+      })();
+
+      // confetti
+      (function(){
+        const canvas = document.getElementById('confetti'); const ctx = canvas.getContext('2d'); let W,H,particles=[]; function resize(){W=canvas.width=innerWidth;H=canvas.height=innerHeight} window.addEventListener('resize', resize); resize();
+        function burst(){ particles = []; for(let i=0;i<140;i++){ particles.push({ x: W/2 + (Math.random()-0.5)*300, y: H/2 + (Math.random()-0.5)*150, vx:(Math.random()-0.5)*9, vy:(Math.random()*-7)-2, r:6+Math.random()*8, color:`hsl(${Math.random()*60+280},80%,60%)`, rot:Math.random()*360, vr:(Math.random()-0.5)*10 }); } animate(); }
+        let raf; function animate(){ cancelAnimationFrame(raf); const g=0.28, d=0.995; function f(){ ctx.clearRect(0,0,W,H); for(const p of particles){ p.vy+=g; p.vx*=d; p.vy*=d; p.x+=p.vx; p.y+=p.vy; p.rot+=p.vr; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180); ctx.fillStyle=p.color; ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.6); ctx.restore(); } particles = particles.filter(p=>p.y < H+40); if(particles.length) raf=requestAnimationFrame(f); else ctx.clearRect(0,0,W,H); } f(); }
+        window._confettiBurst = burst;
+      })();
+
+        // floating hearts generator
+        (function createHearts(){
+          const container = document.querySelector('.hearts');
+          if(!container) return;
+          const count = 18;
+          for(let i=0;i<count;i++){
+            const h = document.createElement('div'); h.className='heart';
+            const left = Math.random()*100; const size = 10 + Math.random()*36; const dur = 6 + Math.random()*8; const delay = Math.random()*-8;
+            h.style.left = left + '%';
+            h.style.width = size + 'px';
+            h.style.height = size + 'px';
+            h.style.animation = `floatUp ${dur}s linear ${delay}s infinite`;
+            h.style.opacity = (0.5 + Math.random()*0.5).toString();
+            container.appendChild(h);
+          }
+        })();
+
+      // modal functions
+      window.showModal = function(playMusic){
+        const modal = document.getElementById('modalRoot');
+        const overlay = document.getElementById('overlay');
+        const dialog = modal && modal.querySelector('.dialog');
+        const music = document.getElementById('music');
+        if(!modal) return;
+        // save last focused element
+        try{ window._lastFocus = document.activeElement; }catch(e){}
+        modal.hidden = false;
+        requestAnimationFrame(()=>{ if(overlay) overlay.classList.add('show'); if(dialog) dialog.classList.add('show'); });
+        // focus first focusable inside dialog
+        try{
+          const focusable = dialog && dialog.querySelector('button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])');
+          if(focusable) focusable.focus(); else dialog && dialog.setAttribute('tabindex','-1') && dialog.focus();
+        }catch(e){}
+
+        // trap focus within modal
+        function trap(e){
+          if(!dialog) return;
+          if(e.key === 'Tab'){
+            const nodes = Array.from(dialog.querySelectorAll('button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])')).filter(n=>!n.disabled && n.offsetParent !== null);
+            if(nodes.length === 0){ e.preventDefault(); return; }
+            const idx = nodes.indexOf(document.activeElement);
+            if(e.shiftKey && idx === 0){ nodes[nodes.length-1].focus(); e.preventDefault(); }
+            else if(!e.shiftKey && idx === nodes.length-1){ nodes[0].focus(); e.preventDefault(); }
+          } else if(e.key === 'Escape'){ window.hideModal(); }
+        }
+        window._modalKeyTrap = trap;
+        document.addEventListener('keydown', trap);
+
+        if(playMusic && music && music.src) music.play().catch(()=>{});
+        if(window._confettiBurst) window._confettiBurst();
+      };
+
+      window.hideModal = function(){
+        const modal = document.getElementById('modalRoot');
+        const overlay = document.getElementById('overlay');
+        const dialog = modal && modal.querySelector('.dialog');
+        if(overlay) overlay.classList.remove('show');
+        if(dialog) dialog.classList.remove('show');
+        if(window._modalKeyTrap) document.removeEventListener('keydown', window._modalKeyTrap);
+        setTimeout(()=>{ if(modal) modal.hidden = true; try{ if(window._lastFocus) window._lastFocus.focus(); }catch(e){} },220);
+      };
+
+      // reveal in-place content (hide actions and show images + passage)
+      function revealContent(playMusic){
+        const panel = document.getElementById('panel');
+        const reveal = document.getElementById('revealArea');
+        if(panel) panel.style.display = 'none';
+        if(reveal) reveal.hidden = false;
+        // set a flirty line
+        try{
+          const ft = document.getElementById('flirtyText');
+          if(ft && typeof FLIRTY_TEXTS !== 'undefined'){
+            ft.textContent = FLIRTY_TEXTS[Math.floor(Math.random()*FLIRTY_TEXTS.length)];
+          }
+        }catch(e){/* ignore */}
+        const music = document.getElementById('music');
+        if(playMusic && music && music.src) music.play().catch(()=>{});
+        if(window._confettiBurst) window._confettiBurst();
+        if(typeof window._renderGalleryPage === 'function'){
+          window._renderGalleryPage(0);
+        }
+      }
+
+      // wire UI
+      document.getElementById('openBtn').addEventListener('click', ()=> revealContent(true));
+      document.getElementById('previewBtn').addEventListener('click', ()=> alert(document.getElementById('proposalText').textContent));
+      document.getElementById('overlay').addEventListener('click', ()=> window.hideModal());
+      document.getElementById('noBtn').addEventListener('click', ()=> window.hideModal());
+      document.getElementById('yesBtn').addEventListener('click', function(){ this.disabled=true; this.textContent='❤️ Thank you'; });
+      window.addEventListener('keydown', e=>{ if(e.key==='Escape' && !document.getElementById('modalRoot').hidden) window.hideModal(); });
+    </script>
+  </body>
+</html>
